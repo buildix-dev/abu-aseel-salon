@@ -222,7 +222,8 @@ async function state(token, expectedVersion) {
         ...timing(Math.max(0, rows.findIndex(r => String(r.id) === String(t.id)))),
       };
     }
-    return { ...b, open, break_until: breakUntil, ...timing(rows.length) };
+    const { login, ...profile } = b;
+    return { ...profile, open, break_until: breakUntil, ...timing(rows.length) };
   });
   return {
     now, booking, barbers, fastest: fastest(barbers),
@@ -306,8 +307,11 @@ app.post(
   "/api/login",
   limit(12),
   route(async (req, res) => {
-    const { user, password } = req.body || {};
-    const a = team.some((b) => b.user === user) ? await getStaff(user, "salt,hash,enabled") : null;
+    const { user: input, password } = req.body || {};
+    const name = typeof input === "string" ? input.trim().replace(/\s+/g, " ").toLowerCase() : "";
+    // Keep historical queue IDs stable while allowing staff to use their full names.
+    const user = team.find(b => b.login.toLowerCase() === name || b.user === name)?.user;
+    const a = user ? await getStaff(user, "salt,hash,enabled") : null;
     const hash = scryptSync(
       typeof password === "string" ? password : "",
       a?.salt || "dummy",
@@ -549,6 +553,7 @@ app.post(
         .update({ salt, hash: `\\x${scryptSync(password, salt, 64).toString("hex")}` })
         .eq("user", user);
       if (error) throw error;
+      await result(db.from("sessions").delete().eq("user", user));
       return res.json({ ok: true, temporaryPassword: password });
     } else return fail(res, "إجراء غير معروف");
     changed();

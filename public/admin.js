@@ -50,7 +50,7 @@ function render(data) {
     name.textContent = b.name;
     const username = document.createElement("small");
     username.dir = "ltr";
-    username.textContent = "@" + b.user;
+    username.textContent = b.login;
     info.append(name, username);
     const status = document.createElement("span");
     const onBreak = b.break_until && b.break_until > Date.now();

@@ -1,6 +1,7 @@
 [
   {
     "user": "aseel",
+    "login": "Abo aseel",
     "name": "أبو أسيل",
     "role": "الإدارة",
     "phone": "01011219211",
@@ -9,6 +10,7 @@
   },
   {
     "user": "ahmed",
+    "login": "Ahmed tharwat",
     "name": "أحمد ثروت",
     "phone": "01012634632",
     "minutes": 30,
@@ -16,12 +18,14 @@
   },
   {
     "user": "mahmoud",
+    "login": "Ibrahim hitler",
     "name": "إبراهيم هتلر",
     "minutes": 30,
     "image": "/persons/ibrahim.webp"
   },
   {
     "user": "youssef",
+    "login": "Mohamed elaskandarany",
     "name": "محمد الإسكندراني",
     "phone": "01013169225",
     "minutes": 30,
@@ -29,6 +33,7 @@
   },
   {
     "user": "omar",
+    "login": "Mohamed tharwat",
     "name": "محمد ثروت",
     "phone": "01020608516",
     "minutes": 30,
@@ -36,6 +41,7 @@
   },
   {
     "user": "karim",
+    "login": "Mostafa yasser",
     "name": "مصطفى ياسر",
     "phone": "01093845377",
     "minutes": 30,

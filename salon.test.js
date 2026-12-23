@@ -60,7 +60,7 @@ test("Independent queues, ticket privacy, timing and staff controls", async (t) 
   const params = { name: "محمد", phone: "01012345678", user: a.user, service_id: "haircut" };
   await staff("me", null, 401);
   await staff("login", { user: a.user, password: "wrong" }, 401);
-  await staff("login", { user: a.user, password: accounts[a.user] });
+  await staff("login", { user: a.login, password: accounts[a.user] });
   await other("login", { user: b.user, password: accounts[b.user] });
   await x("book", { ...params, phone: "010" }, 400);
   const first = (await x("book", params)).booking;
@@ -116,7 +116,8 @@ test("Independent queues, ticket privacy, timing and staff controls", async (t) 
     const reset = await staff("admin/staff", { action: "reset-password", user: b.user });
     assert.ok(reset.temporaryPassword);
     assert.equal(fs.statSync(file).size, initialSize);
-    await other("login", { user: b.user, password: reset.temporaryPassword });
+    await other("me", null, 401);
+    await other("login", { user: b.login, password: reset.temporaryPassword });
   });
   await staff("me/logout", {});
   await staff("me", null, 401);
@@ -165,7 +166,7 @@ test("Independent queues, ticket privacy, timing and staff controls", async (t) 
         .getByText(/قدامك 1/)
         .first()
         .waitFor();
-      await barber.fill("[name=user]", a.user);
+      await barber.fill("[name=user]", a.login);
       await barber.fill("[name=password]", accounts[a.user]);
       await barber.click("#login button");
       await barber.waitForSelector(".present");
