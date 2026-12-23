@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/admin.css" />
+    <script defer src="/admin.js"></script>
+    <title>إدارة الصالون | أبو أسيل</title>
+  </head>
+  <body class="admin">
+    <header class="admin-top">
+      <a href="/" class="brand"><i data-lucide="scissors"></i><span>أبو أسيل<small>إدارة الصالون</small></span></a>
+      <div class="admin-top-actions"><a href="/staff.html">لوحة الحلاق</a><button id="logout" hidden>خروج</button></div>
+    </header>
+    <main class="admin-main">
+      <section id="login-panel" class="admin-login panel">
+        <div class="eyebrow">إدارة الصالون</div>
+        <h1>أهلاً يا أبو أسيل</h1>
+        <p>سجّل دخولك لمتابعة الفريق والحجوزات.</p>
+        <form id="login">
+          <label>اسم المستخدم<input name="user" autocomplete="username" required dir="ltr" /></label>
+          <label>كلمة السر<input name="password" type="password" autocomplete="current-password" required dir="ltr" /></label>
+          <button class="gold">دخول لوحة الإدارة</button>
+        </form>
+        <p id="login-error" class="error" role="alert"></p>
+      </section>
+      <section id="dashboard" hidden>
+        <div class="dashboard-heading">
+          <div><div class="eyebrow">نظرة عامة</div><h1>إدارة الصالون</h1></div>
+          <button id="refresh">تحديث البيانات</button>
+        </div>
+        <p id="dashboard-error" class="error" role="alert"></p>
+        <div id="summary" class="summary-grid"></div>
+        <div class="section-heading"><div><div class="eyebrow">الفريق</div><h2>الحلاقون والطوابير</h2></div><span id="updated"></span></div>
+        <div id="barbers" class="barber-grid"></div>
+        <section class="service-section panel">
+          <div class="section-heading"><div><div class="eyebrow">الخدمات</div><h2>الخدمات المتاحة</h2></div></div>
+          <div id="services" class="service-list"></div>
+        </section>
+      </section>
+    </main>
+    <dialog id="password-dialog" class="password-dialog">
+      <h2>كلمة السر الجديدة</h2>
+      <p>انسخها وشاركها مع الحلاق مباشرة. مش هتظهر تاني بعد قفل النافذة.</p>
+      <output id="new-password" dir="ltr"></output>
+      <div class="dialog-actions"><button id="copy-password">نسخ</button><button id="close-dialog" class="gold">تم</button></div>
+    </dialog>
+  </body>
+</html>

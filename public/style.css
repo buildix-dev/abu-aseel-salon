@@ -510,6 +510,110 @@ footer {
 .row a {
   display: block;
 }
+.staff-break-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.staff-break-controls span {
+  color: var(--gold);
+  font-size: 14px;
+}
+.service-detail {
+  font-size: 15px;
+  margin-top: 7px;
+}
+.notify-button {
+  min-height: 44px;
+  padding-inline: 14px;
+  border-color: #d4ae72b0;
+  color: var(--gold);
+}
+.location-section {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.75fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: clamp(26px, 5vw, 76px);
+}
+.location-copy h2 {
+  margin-bottom: 12px;
+}
+.location-copy p {
+  margin-bottom: 22px;
+}
+.directions {
+  width: fit-content;
+  min-height: 50px;
+  padding-inline: 18px;
+}
+.map-frame {
+  min-width: 0;
+  height: clamp(300px, 36vw, 470px);
+  overflow: hidden;
+  border: 1px solid #e5b66c77;
+  border-radius: 14px;
+  background: #171614;
+}
+.map-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  filter: grayscale(0.85) contrast(0.92) brightness(0.8);
+}
+.salon-footer {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 26px;
+  padding-block: 28px;
+  border-top: 1px solid var(--edge);
+}
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.footer-brand .brand {
+  font-size: 19px;
+}
+.footer-brand .brand svg {
+  width: 34px;
+  height: 34px;
+}
+.footer-brand > span {
+  font-size: 13px;
+  color: #a8a197;
+}
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.footer-links a svg {
+  width: 17px;
+  height: 17px;
+  color: var(--gold);
+}
+.footer-access {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: #c5beb4;
+  font-size: 13px;
+}
+.footer-links a:hover,
+.footer-access a:hover {
+  color: var(--gold);
+}
 .row .actions {
   margin: 0;
 }
@@ -698,6 +802,29 @@ footer {
   }
   footer {
     font-size: 14px;
+    align-items: start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .location-section {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .map-frame {
+    height: 330px;
+  }
+  .salon-footer {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .footer-links {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .footer-access {
+    padding-top: 12px;
+    border-top: 1px solid var(--edge);
   }
 }
 @media (prefers-reduced-motion: no-preference) {

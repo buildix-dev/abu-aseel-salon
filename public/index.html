@@ -61,23 +61,7 @@
       <section id="services" class="wrap block">
         <div class="eyebrow">خدماتنا</div>
         <h2>كل اللي محتاجه في مكان واحد</h2>
-        <div class="services">
-          <article>
-            <i data-lucide="scissors"></i>
-            <h3>قص الشعر</h3>
-            من القصّات الكلاسيك للتدريج، على حسب شكل وشّك ونوع شعرك.
-          </article>
-          <article>
-            <i data-lucide="brush"></i>
-            <h3>تهذيب الدقن</h3>
-            تحديد دقيق وتظبيط الطول عشان الدقن تكمل شكل القصّة.
-          </article>
-          <article>
-            <i data-lucide="sparkles"></i>
-            <h3>تصفيف الشعر</h3>
-            سيشوار وتثبيت للشعر سواء لخروجة عادية أو مناسبة خاصة.
-          </article>
-        </div>
+        <div class="services" id="service-cards" aria-live="polite"></div>
       </section>
       <section id="team" class="wrap block">
         <div class="eyebrow">فريق الصالون</div>
@@ -119,6 +103,9 @@
                 <option value="">اختار حلاقك</option>
               </select></label
             >
+            <label>الخدمة<select id="service-choice" name="service_id" required>
+              <option value="">اختار الخدمة</option>
+            </select></label>
             <div id="preview"></div>
             <button class="gold">
               <i data-lucide="calendar-check"></i>تأكيد الحجز
@@ -126,14 +113,40 @@
           </form>
           <div id="ticket" hidden>
             <div id="details" aria-live="polite"></div>
+            <button id="notify" type="button" class="notify-button">فعّل تنبيه قرب دورك</button>
             <button id="cancel">إلغاء الحجز</button>
           </div>
           <p role="alert" id="error"></p>
         </div>
       </section>
     </main>
-    <footer class="wrap">
-      صالون أبو أسيل <a href="/staff.html">دخول الحلاقين</a>
+    <section id="location" class="wrap block location-section">
+      <div class="location-copy">
+        <div class="eyebrow">زورنا في الصالون</div>
+        <h2>مكاننا في طما</h2>
+        <p>سوهاج، طما، بجوار مجلس المدينة، أمام كافيه أوتار.</p>
+        <a class="btn gold directions" href="https://maps.app.goo.gl/h4vysSkA1D68eaBT6?g_st=aw" target="_blank" rel="noreferrer">
+          <i data-lucide="map-pin"></i>افتح الاتجاهات على الخريطة
+        </a>
+      </div>
+      <div class="map-frame">
+        <iframe
+          title="خريطة صالون أبو أسيل في طما، سوهاج"
+          src="https://maps.google.com/maps?q=%D8%B7%D9%85%D8%A7%20%D8%B3%D9%88%D9%87%D8%A7%D8%AC%20%D9%85%D8%AC%D9%84%D8%B3%20%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%86%D8%A9%20%D9%83%D8%A7%D9%81%D9%8A%D9%87%20%D8%A3%D9%88%D8%AA%D8%A7%D8%B1&z=16&output=embed"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </section>
+    <footer class="wrap salon-footer">
+      <div class="footer-brand"><a class="brand" href="#home"><i data-lucide="scissors"></i><span>أبو أسيل<small>BARBERSHOP</small></span></a><span>حلاقة بمزاجك ودورك بإيدك.</span></div>
+      <div class="footer-links">
+        <a href="tel:01092715295"><i data-lucide="phone"></i><bdi dir="ltr">01092715295</bdi></a>
+        <a href="https://www.facebook.com/share/1CruvgJNoq/" target="_blank" rel="noreferrer"><i data-lucide="facebook"></i>صفحة فيسبوك</a>
+        <a href="https://maps.app.goo.gl/h4vysSkA1D68eaBT6?g_st=aw" target="_blank" rel="noreferrer"><i data-lucide="map-pin"></i>طما، سوهاج</a>
+      </div>
+      <div class="footer-access"><a href="/staff.html">دخول الحلاقين</a><a href="/admin.html">الإدارة</a></div>
     </footer>
     <div id="offline" hidden>الاتصال مقطوع، بنحاول نحدّث الدور…</div>
   </body>

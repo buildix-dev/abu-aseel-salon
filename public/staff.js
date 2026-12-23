@@ -18,6 +18,12 @@ function render(data) {
     ? "إيقاف استقبال حجوزات جديدة"
     : "فتح الحجز";
   $("toggle").onclick = () => act(data.open ? "pause" : "open");
+  const onBreak = data.break_until && data.break_until > Date.now();
+  $("break-status").textContent = onBreak
+    ? "استراحة حتى " + new Date(data.break_until).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" })
+    : "";
+  $("break-toggle").textContent = onBreak ? "إنهاء الاستراحة" : "استراحة 15 دقيقة";
+  $("break-toggle").onclick = () => act(onBreak ? "return" : "break", null, 15);
   const list = $("list");
   list.replaceChildren();
   const heading = (text) => {
@@ -59,7 +65,7 @@ function render(data) {
     list.append(row);
   });
 }
-const act = (action, id) => request("me/action", { action, id });
+const act = (action, id, minutes) => request("me/action", { action, id, minutes });
 let seq = 0;
 async function request(route = "me", body) {
   if (busy) return;

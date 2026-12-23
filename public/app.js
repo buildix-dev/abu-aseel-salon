@@ -2,7 +2,8 @@ const $ = (id) => document.getElementById(id);
 const menu = $("menu"),
   nav = document.querySelector("nav"),
   form = $("reserve"),
-  choice = $("choice");
+  choice = $("choice"),
+  serviceChoice = $("service-choice");
 menu.onclick = () =>
   menu.setAttribute("aria-expanded", nav.classList.toggle("show"));
 nav.onclick = () => {
@@ -20,7 +21,8 @@ const observer = new IntersectionObserver((entries) =>
 );
 document.querySelectorAll(".block").forEach((el) => observer.observe(el));
 let current,
-  version = 0;
+  version = 0,
+  serviceVersion = "";
 const eta = (b) =>
   b.wait
     ? "قدامك " +
@@ -41,6 +43,28 @@ function preview() {
 choice.onchange = preview;
 function render(data) {
   const { barbers, booking: t } = data;
+  const services = data.services || [];
+  const nextServiceVersion = JSON.stringify(services);
+  if (nextServiceVersion !== serviceVersion) {
+    serviceVersion = nextServiceVersion;
+    serviceChoice.replaceChildren(new Option("اختار الخدمة", ""));
+    const cards = [];
+    for (const service of services) {
+      serviceChoice.add(new Option(`${service.name} · ${service.minutes} دقيقة`, service.id));
+      const card = document.createElement("article");
+      const icon = document.createElement("i");
+      icon.dataset.lucide = service.id === "beard" ? "brush" : service.id === "styling" ? "sparkles" : "scissors";
+      const heading = document.createElement("h3");
+      heading.textContent = service.name;
+      const detail = document.createElement("p");
+      detail.className = "service-detail";
+      detail.textContent = `${service.minutes} دقيقة · ${service.price_egp == null ? "السعر يُحدد في الصالون" : `${service.price_egp} جنيه`}`;
+      card.append(icon, heading, detail);
+      cards.push(card);
+    }
+    $("service-cards").replaceChildren(...cards);
+    lucide.createIcons();
+  }
   const open = barbers.filter((b) => b.open);
   const active = t?.status === "active";
   if (!current) {
@@ -126,6 +150,7 @@ function render(data) {
     h.textContent = "حجز رقم " + t.id + " مع " + t.barber;
     $("details").append(
       h,
+      t.service ? document.createTextNode("الخدمة: " + t.service + " · ") : document.createTextNode(""),
       t.started
         ? "الحلاقة بدأت"
         : t.count
@@ -133,7 +158,18 @@ function render(data) {
           : "دورك دلوقتي، اتفضل عند الحلاق",
     );
     $("cancel").hidden = !!t.started;
+    $("notify").hidden = false;
+    const notifyKey = "near-turn-" + t.id;
+    const preference = localStorage.getItem("salon-notifications") === "on";
+    if (preference && t.count <= 2 && typeof Notification !== "undefined" && Notification.permission === "granted" && !localStorage.getItem(notifyKey)) {
+      new Notification("قرب دورك في صالون أبو أسيل", {
+        body: t.count ? `باقي ${t.count} قبلك مع ${t.barber}.` : `دورك دلوقتي مع ${t.barber}.`,
+        icon: "/icon.svg",
+      });
+      localStorage.setItem(notifyKey, "sent");
+    }
   }
+  if (!active) $("notify").hidden = true;
 }
 async function request(route = "state", body) {
   const seq = ++version;
@@ -179,6 +215,19 @@ form.onsubmit = (e) => {
     Object.fromEntries(new FormData(form)),
     form.querySelector("button"),
   );
+};
+$("notify").onclick = async () => {
+  if (typeof Notification === "undefined") {
+    $("error").textContent = "المتصفح لا يدعم إشعارات الدور.";
+    return;
+  }
+  const permission = await Notification.requestPermission();
+  if (permission === "granted") {
+    localStorage.setItem("salon-notifications", "on");
+    $("notice").textContent = "تمام، هنبعتلك تنبيه لما يبقى فاضل اتنين أو أقل قبلك. سيب الصفحة مفتوحة.";
+  } else {
+    $("error").textContent = "فعّل الإشعارات من إعدادات المتصفح عشان يوصلك التنبيه.";
+  }
 };
 $("cancel").onclick = () => {
   if (confirm("متأكد إنك عايز تلغي دورك؟"))
