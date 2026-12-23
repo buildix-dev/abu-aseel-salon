@@ -1,0 +1,9 @@
+node_modules/
+data/
+.env
+*.sqlite*
+test-results/
+
+# Local source photos and superseded demo portraits
+/public/persons/*.jpeg
+/public/[0-5].webp

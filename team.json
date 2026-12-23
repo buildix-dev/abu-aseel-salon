@@ -1,0 +1,44 @@
+[
+  {
+    "user": "aseel",
+    "name": "أبو أسيل",
+    "role": "الإدارة",
+    "phone": "01011219211",
+    "minutes": 30,
+    "image": "/persons/abu-aseel.webp"
+  },
+  {
+    "user": "ahmed",
+    "name": "أحمد ثروت",
+    "phone": "01012634632",
+    "minutes": 30,
+    "image": "/persons/ahmed-tharwat.webp"
+  },
+  {
+    "user": "mahmoud",
+    "name": "إبراهيم هتلر",
+    "minutes": 30,
+    "image": "/persons/ibrahim.webp"
+  },
+  {
+    "user": "youssef",
+    "name": "محمد الإسكندراني",
+    "phone": "01013169225",
+    "minutes": 30,
+    "image": "/persons/mohamed-alex.webp"
+  },
+  {
+    "user": "omar",
+    "name": "محمد ثروت",
+    "phone": "01020608516",
+    "minutes": 30,
+    "image": "/persons/mohamed-tharwat.webp"
+  },
+  {
+    "user": "karim",
+    "name": "مصطفى ياسر",
+    "phone": "01093845377",
+    "minutes": 30,
+    "image": "/persons/mostafa-yasser.webp"
+  }
+]

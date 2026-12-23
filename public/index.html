@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <link rel="icon" href="/icon.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>صالون أبو أسيل | احجز دورك</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="preload" href="/hero.webp" as="image" />
+    <script defer src="/icons.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap">
+      <a class="brand" href="#home"
+        ><i data-lucide="scissors"></i>
+        <div>أبو أسيل<small>BARBERSHOP</small></div></a
+      >
+      <nav>
+        <a href="#home">الرئيسية</a><a href="#services">خدماتنا</a
+        ><a href="#team">الحلاقين</a><a href="#book">احجز دورك</a>
+      </nav>
+      <a class="btn login" href="/staff.html"
+        ><i data-lucide="user-round"></i>دخول الحلاقين</a
+      >
+      <button id="menu" aria-label="القائمة" aria-expanded="false">
+        <i data-lucide="menu"></i>
+      </button>
+    </header>
+    <main>
+      <section id="home" class="wrap">
+        <div class="back"></div>
+        <div class="copy">
+          <div class="eyebrow">صالون أبو أسيل للرجال</div>
+          <h1>حلاقة بمزاجك<br /><em>ودورك بإيدك</em></h1>
+          <p>
+            اختار حلاقك، احجز دورك، وتابع الوقت المتبقي<br class="wide" />
+            عشان تيجي في معادك من غير انتظار.
+          </p>
+          <div class="actions">
+            <a class="btn gold" href="#book"
+              ><i data-lucide="calendar-days"></i><span id="cta">احجز دورك</span
+              ><i data-lucide="arrow-left"></i
+            ></a>
+            <a class="btn" href="#team"
+              ><i data-lucide="users-round"></i>شوف الحلاقين</a
+            >
+          </div>
+        </div>
+        <div class="base">
+          <a href="#services" class="scroll"
+            ><i data-lucide="mouse"></i> اكتشف أكتر
+            <i data-lucide="chevron-down"></i
+          ></a>
+          <a href="#team" class="live"
+            ><div id="faces"></div>
+            <span id="available">جاري تحميل الفريق</span></a
+          >
+        </div>
+      </section>
+      <section id="services" class="wrap block">
+        <div class="eyebrow">خدماتنا</div>
+        <h2>كل اللي محتاجه في مكان واحد</h2>
+        <div class="services">
+          <article>
+            <i data-lucide="scissors"></i>
+            <h3>قص الشعر</h3>
+            من القصّات الكلاسيك للتدريج، على حسب شكل وشّك ونوع شعرك.
+          </article>
+          <article>
+            <i data-lucide="brush"></i>
+            <h3>تهذيب الدقن</h3>
+            تحديد دقيق وتظبيط الطول عشان الدقن تكمل شكل القصّة.
+          </article>
+          <article>
+            <i data-lucide="sparkles"></i>
+            <h3>تصفيف الشعر</h3>
+            سيشوار وتثبيت للشعر سواء لخروجة عادية أو مناسبة خاصة.
+          </article>
+        </div>
+      </section>
+      <section id="team" class="wrap block">
+        <div class="eyebrow">فريق الصالون</div>
+        <h2>اختار حلاقك</h2>
+        <div id="people"></div>
+      </section>
+      <section id="book" class="wrap block">
+        <div>
+          <div class="eyebrow">الحجز أونلاين</div>
+          <h2 id="title">احجز دورك</h2>
+          <p>
+            كل حلاق ليه طابور مستقل. الوقت تقديري وبيتحدّث تلقائيًا كل ما الدور
+            يتحرك.
+          </p>
+          <p id="notice" role="status"></p>
+        </div>
+        <div class="panel">
+          <form id="reserve">
+            <label
+              >الاسم<input
+                name="name"
+                required
+                minlength="2"
+                maxlength="60"
+                autocomplete="name"
+                placeholder="اكتب اسمك"
+            /></label>
+            <label
+              >رقم الموبايل<input
+                type="tel"
+                name="phone"
+                autocomplete="tel"
+                required
+                maxlength="18"
+                placeholder="01XXXXXXXXX"
+            /></label>
+            <label
+              >الحلاق<select id="choice" name="user" required>
+                <option value="">اختار حلاقك</option>
+              </select></label
+            >
+            <div id="preview"></div>
+            <button class="gold">
+              <i data-lucide="calendar-check"></i>تأكيد الحجز
+            </button>
+          </form>
+          <div id="ticket" hidden>
+            <div id="details" aria-live="polite"></div>
+            <button id="cancel">إلغاء الحجز</button>
+          </div>
+          <p role="alert" id="error"></p>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      صالون أبو أسيل <a href="/staff.html">دخول الحلاقين</a>
+    </footer>
+    <div id="offline" hidden>الاتصال مقطوع، بنحاول نحدّث الدور…</div>
+  </body>
+</html>

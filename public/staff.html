@@ -1,0 +1,46 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+  <head>
+    <link rel="icon" href="/icon.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>لوحة الحلاق | أبو أسيل</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="/staff.js"></script>
+  </head>
+  <body class="staff">
+    <main>
+      <a href="/">→ صالون أبو أسيل</a>
+      <div class="panel">
+        <form id="login">
+          <h1>دخول الحلاقين</h1>
+          <label
+            >اسم المستخدم<input
+              name="user"
+              dir="ltr"
+              required
+              autocomplete="username"
+          /></label>
+          <label
+            >كلمة السر<input
+              name="password"
+              type="password"
+              dir="ltr"
+              required
+              autocomplete="current-password"
+          /></label>
+          <button class="gold">دخول</button>
+        </form>
+        <section id="board" hidden>
+          <div class="bar">
+            <h1 id="welcome"></h1>
+            <button id="logout">خروج</button>
+          </div>
+          <button id="toggle"></button>
+          <div id="list"></div>
+        </section>
+        <p id="error" role="alert"></p>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "name": "abu-aseel-salon",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/buildix-dev/abu-aseel-salon.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/buildix-dev/abu-aseel-salon/issues"
+  },
+  "homepage": "https://github.com/buildix-dev/abu-aseel-salon#readme",
+  "dependencies": {
+    "@fontsource-variable/cairo": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "lucide": "^1.96.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
