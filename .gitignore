@@ -1,6 +1,12 @@
 node_modules/
 data/
 .env
+.env.*
+!.env.example
+.vercel/
+/public/icons.js
+/public/cairo.woff2
+/public/latin.woff2
 *.sqlite*
 test-results/
 

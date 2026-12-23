@@ -217,13 +217,8 @@
   border-top: 1px solid var(--edge);
   padding: 12px 2px;
 }
-.service-item strong,
-.service-item span {
+.service-item strong {
   display: block;
-}
-.service-item span {
-  color: #bdb7ae;
-  font-size: 13px;
 }
 .error {
   color: #ffab95;

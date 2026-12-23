@@ -1,0 +1,12 @@
+.env*
+.git/
+.vercel/
+data/
+test-results/
+test-support/
+*.test.js
+node_modules/
+supabase/
+*.sqlite*
+public/persons/*.jpeg
+public/[0-5].webp

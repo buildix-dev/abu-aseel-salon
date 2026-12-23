@@ -4,8 +4,7 @@ const menu = $("menu"),
   form = $("reserve"),
   choice = $("choice"),
   serviceChoice = $("service-choice");
-menu.onclick = () =>
-  menu.setAttribute("aria-expanded", nav.classList.toggle("show"));
+menu.onclick = () => menu.setAttribute("aria-expanded", nav.classList.toggle("show"));
 nav.onclick = () => {
   nav.classList.remove("show");
   menu.setAttribute("aria-expanded", "false");
@@ -23,45 +22,135 @@ document.querySelectorAll(".block").forEach((el) => observer.observe(el));
 let current,
   version = 0,
   serviceVersion = "";
-const eta = (b) =>
-  b.wait
-    ? "قدامك " +
-      b.count +
-      " • حوالي " +
-      b.wait +
-      " دقيقة • الوصول المتوقع " +
-      new Date(b.eta).toLocaleTimeString("ar-EG", {
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone: "Africa/Cairo",
-      })
-    : "مفيش حد قبلك، تقدر تيجي دلوقتي";
-function preview() {
-  const b = current?.barbers.find((b) => b.user === choice.value);
-  $("preview").textContent = b ? eta(b) : "";
+let receivedAt = 0,
+  busy = false;
+const clock = new Intl.DateTimeFormat("ar-EG", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Africa/Cairo",
+});
+function timing(row, elapsed = Math.max(0, performance.now() - receivedAt)) {
+  const pause = Math.max(0, row.pause - elapsed);
+  const left = row.eta - current.now - row.pause + pause - Math.min(row.countdown, elapsed);
+  return { pause, left, wait: Math.ceil(left / 60000), time: clock.format(current.now + elapsed + left) };
 }
-choice.onchange = preview;
+function describe(service) {
+  return (
+    service.minutes +
+    " دقيقة · " +
+    (service.price_egp == null ? "السعر في الصالون" : service.price_egp + " جنيه")
+  );
+}
+function preview() {
+  if (!current) return;
+  const auto = choice.value === "fastest";
+  const barber = current.barbers.find((b) => b.open && b.user === (auto ? current.fastest : choice.value));
+  $("confirm-booking").disabled = busy || !barber;
+  $("preview").hidden = !barber;
+  if (!barber) return;
+  const { wait, time } = timing(barber);
+  if ($("pick-image").getAttribute("src") !== barber.image) $("pick-image").src = barber.image;
+  $("pick-name").textContent = (auto ? "أقل انتظار مع " : "") + barber.name;
+  $("pick-time").textContent = wait
+    ? "قدامك " + barber.count + " · حوالي " + wait + " دقيقة · " + time
+    : "مفيش حد قبلك، تقدر تيجي دلوقتي";
+  const service = current.services.find((s) => s.id === serviceChoice.value);
+  $("pick-service").textContent = service ? "مدة الخدمة " + describe(service) : "";
+}
+choice.onchange = serviceChoice.onchange = preview;
+$("route").href = document.querySelector(".directions").href;
+function updateTimes() {
+  if (!current || document.hidden) return;
+  current.barbers.forEach((b, i) => {
+    const label = $("people").children[i].querySelector("strong");
+    const text = !b.open
+      ? b.pause
+        ? "استراحة حتى " + clock.format(b.break_until)
+        : "غير متاح"
+      : b.count
+        ? b.count + " في الدور • " + timing(b).wait + " د"
+        : "متاح دلوقتي";
+    if (label.textContent !== text) label.textContent = text;
+  });
+  const t = current.booking;
+  if (t?.status !== "active") {
+    const elapsed = Math.max(0, performance.now() - receivedAt);
+    current.fastest =
+      current.barbers
+        .filter((b) => b.open)
+        .sort((a, b) => timing(a, elapsed).left - timing(b, elapsed).left || a.count - b.count)[0]?.user ??
+      null;
+    return preview();
+  }
+  const { pause, wait, time } = timing(t);
+  const status = t.started
+    ? "الحلاقة بدأت"
+    : pause
+      ? "الحلاق في استراحة"
+      : !t.count
+        ? "دورك دلوقتي، اتفضل عند الحلاق"
+        : (wait <= 15 ? "دورك قرب · " : "") + "قدامك " + t.count + " في الدور";
+  if ($("ticket-status").textContent !== status) $("ticket-status").textContent = status;
+  $("ticket-time").textContent = !t.started && wait ? "حوالي " + wait + " دقيقة · دورك المتوقع " + time : "";
+}
+setInterval(updateTimes, 10000);
+
+function notifications(t) {
+  const button = $("notify");
+  const supported = typeof Notification !== "undefined";
+  const enabled =
+    supported &&
+    Notification.permission === "granted" &&
+    localStorage.getItem("salon-notifications") === "on";
+  button.hidden = !!t.started || (!t.count && !t.pause) || !supported;
+  button.textContent = enabled ? "التنبيه مفعّل والصفحة مفتوحة · إيقاف" : "فعّل تنبيه قرب دورك";
+  if (!enabled || t.started || t.pause || t.count > 2) return;
+  const key = "near-turn-" + t.id + (t.count ? "-soon" : "-now");
+  if (localStorage.getItem(key)) return;
+  try {
+    new Notification("صالون أبو أسيل", {
+      body: t.count ? `باقي ${t.count} قبلك مع ${t.barber}.` : `دورك دلوقتي مع ${t.barber}.`,
+      icon: "/icon.svg",
+    });
+    localStorage.setItem(key, "sent");
+  } catch {
+    $("error").textContent = "الإشعارات مش متاحة هنا، تابع دورك من الصفحة.";
+  }
+}
 function render(data) {
+  const firstLoad = !current;
   const { barbers, booking: t } = data;
   const services = data.services || [];
   const nextServiceVersion = JSON.stringify(services);
   if (nextServiceVersion !== serviceVersion) {
     serviceVersion = nextServiceVersion;
+    const selected = serviceChoice.value;
     serviceChoice.replaceChildren(new Option("اختار الخدمة", ""));
     const cards = [];
     for (const service of services) {
       serviceChoice.add(new Option(`${service.name} · ${service.minutes} دقيقة`, service.id));
       const card = document.createElement("article");
       const icon = document.createElement("i");
-      icon.dataset.lucide = service.id === "beard" ? "brush" : service.id === "styling" ? "sparkles" : "scissors";
+      icon.dataset.lucide =
+        service.id === "beard" ? "brush" : service.id === "styling" ? "sparkles" : "scissors";
       const heading = document.createElement("h3");
       heading.textContent = service.name;
       const detail = document.createElement("p");
       detail.className = "service-detail";
       detail.textContent = `${service.minutes} دقيقة · ${service.price_egp == null ? "السعر يُحدد في الصالون" : `${service.price_egp} جنيه`}`;
       card.append(icon, heading, detail);
+      const choose = document.createElement("button");
+      choose.className = "choose-service";
+      choose.textContent = "اختار الخدمة ←";
+      choose.onclick = () => {
+        if (current.booking?.status !== "active") serviceChoice.value = service.id;
+        preview();
+        location.hash = "book";
+      };
+      card.append(choose);
       cards.push(card);
     }
+    if (services.some((s) => s.id === selected)) serviceChoice.value = selected;
     $("service-cards").replaceChildren(...cards);
     lucide.createIcons();
   }
@@ -71,8 +160,7 @@ function render(data) {
     for (const b of barbers) {
       const card = document.createElement("button");
       card.className = "person";
-      card.innerHTML =
-        '<img alt=""><span><b></b><strong></strong></span><i data-lucide="arrow-up-left"></i>';
+      card.innerHTML = '<img alt=""><span><b></b><strong></strong></span><i data-lucide="arrow-up-left"></i>';
       card.querySelector("img").src = b.image;
       card.querySelector("b").textContent = b.name;
       card.onclick = () => {
@@ -105,6 +193,11 @@ function render(data) {
     lucide.createIcons();
   }
   current = data;
+  receivedAt = performance.now();
+  watchBreaks(barbers, data.now);
+  document.querySelectorAll(".choose-service").forEach((btn) => {
+    btn.hidden = active;
+  });
   $("faces").replaceChildren(
     ...open.slice(0, 4).map((b) => {
       const img = new Image();
@@ -114,62 +207,47 @@ function render(data) {
     }),
   );
   $("available").textContent = open.length
-    ? open.length +
-      " " +
-      (open.length === 1 ? "حلاق متاح" : "حلاقين متاحين") +
-      " دلوقتي"
+    ? open.length + " " + (open.length === 1 ? "حلاق متاح" : "حلاقين متاحين") + " دلوقتي"
     : "الحجز متوقف مؤقتًا";
   $("available").classList.toggle("closed", !open.length);
   barbers.forEach((b, i) => {
     const card = $("people").children[i].querySelector(".person");
     card.disabled = !b.open;
-    card.querySelector("strong").textContent = !b.open
-      ? "غير متاح"
-      : b.count
-        ? b.count + " في الدور • " + b.wait + " د"
-        : "متاح دلوقتي";
     choice.options[i + 1].disabled = !b.open;
     choice.options[i + 1].textContent = b.name + (b.open ? "" : " (غير متاح)");
-    if (!b.open && choice.value === b.user) choice.value = "";
+    if (!b.open && choice.value === b.user) {
+      choice.selectedIndex = -1;
+      $("error").textContent = "الحلاق اللي اخترته مش متاح، اختار حلاق تاني.";
+    }
   });
-  preview();
   form.hidden = active;
   $("ticket").hidden = !active;
-  $("cta").textContent = $("title").textContent = active
-    ? "تابع دورك"
-    : "احجز دورك";
+  $("cta").textContent = $("title").textContent = active ? "تابع دورك" : "احجز دورك";
   $("notice").textContent =
     {
       cancelled: "تم إلغاء حجزك.",
       done: "نعيماً! دورك خلص.",
       absent: "فاتك دورك، تقدر تحجز من جديد.",
     }[t?.status] || "";
+  $("hint").textContent = active
+    ? "تابع دورك من نفس المتصفح. الوقت تقديري وبيتحدّث تلقائيًا."
+    : !open.length
+      ? "الحجز متوقف مؤقتًا، جرّب تاني لما يفتح حلاق."
+      : "اختار حلاقك أو سيبنا نرشّح لك أقل وقت انتظار. الوقت تقديري وبيتحدّث مع حركة الدور.";
   if (active) {
-    $("details").replaceChildren();
-    const h = document.createElement("h3");
-    h.textContent = "حجز رقم " + t.id + " مع " + t.barber;
-    $("details").append(
-      h,
-      t.service ? document.createTextNode("الخدمة: " + t.service + " · ") : document.createTextNode(""),
-      t.started
-        ? "الحلاقة بدأت"
-        : t.count
-          ? eta(t)
-          : "دورك دلوقتي، اتفضل عند الحلاق",
-    );
+    const barber = barbers.find((b) => b.user === t.user);
+    $("ticket-image").src = barber.image;
+    $("barber-name").textContent = t.barber;
+    $("ticket-number").textContent = "#" + t.id;
+    const service = services.find((s) => s.id === t.service_id);
+    $("ticket-service").textContent = [t.service, service && describe(service)].filter(Boolean).join(" · ");
+    $("arrival-state").textContent = t.arrived && !t.started ? "✓ أكدت وصولك للصالون" : "";
+    $("arrive").hidden = $("route").hidden = t.arrived;
     $("cancel").hidden = !!t.started;
-    $("notify").hidden = false;
-    const notifyKey = "near-turn-" + t.id;
-    const preference = localStorage.getItem("salon-notifications") === "on";
-    if (preference && t.count <= 2 && typeof Notification !== "undefined" && Notification.permission === "granted" && !localStorage.getItem(notifyKey)) {
-      new Notification("قرب دورك في صالون أبو أسيل", {
-        body: t.count ? `باقي ${t.count} قبلك مع ${t.barber}.` : `دورك دلوقتي مع ${t.barber}.`,
-        icon: "/icon.svg",
-      });
-      localStorage.setItem(notifyKey, "sent");
-    }
+    notifications(t);
   }
-  if (!active) $("notify").hidden = true;
+  updateTimes();
+  if (firstLoad && location.hash === "#book") $("book").scrollIntoView({ behavior: "instant" });
 }
 async function request(route = "state", body) {
   const seq = ++version;
@@ -182,61 +260,74 @@ async function request(route = "state", body) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
           }
-        : {},
+        : { headers: watchBreaks.version ? { "X-Queue-Version": watchBreaks.version } : {} },
     );
     const data = await res.json();
     if (seq !== version) return;
-    $("offline").hidden = true;
     if (!res.ok) {
-      $("error").textContent = data.error;
+      if (body) $("error").textContent = data.error;
+      else $("offline").hidden = false;
+      if (body) refreshPending = true;
+      else retry();
       return;
     }
+    $("offline").hidden = true;
     if (body) {
+      watchBreaks.version = null;
       form.reset();
       $("error").textContent = "";
     }
+    clearTimeout(retryTimer);
     render(data);
+    if (body) $("book").scrollIntoView();
   } catch (e) {
     $("offline").hidden = false;
     console.error(e);
+    retry();
   }
 }
-let busy = false;
+let refreshPending = false,
+  retryTimer;
+function retry() {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(refresh, 10000);
+}
+function refresh() {
+  if (busy) refreshPending = true;
+  else if (!document.hidden) request();
+}
 async function submit(route, body, btn) {
   if (busy) return;
   busy = btn.disabled = true;
   await request(route, body);
   busy = btn.disabled = false;
+  preview();
+  if (refreshPending) {
+    refreshPending = false;
+    refresh();
+  }
 }
 form.onsubmit = (e) => {
   e.preventDefault();
   submit(
     "book",
-    Object.fromEntries(new FormData(form)),
+    { ...Object.fromEntries(new FormData(form)), suggested: current.fastest },
     form.querySelector("button"),
   );
 };
 $("notify").onclick = async () => {
-  if (typeof Notification === "undefined") {
-    $("error").textContent = "المتصفح لا يدعم إشعارات الدور.";
-    return;
-  }
-  const permission = await Notification.requestPermission();
-  if (permission === "granted") {
+  if (localStorage.getItem("salon-notifications") === "on" && Notification.permission === "granted") {
+    localStorage.removeItem("salon-notifications");
+  } else if ((await Notification.requestPermission()) === "granted") {
     localStorage.setItem("salon-notifications", "on");
-    $("notice").textContent = "تمام، هنبعتلك تنبيه لما يبقى فاضل اتنين أو أقل قبلك. سيب الصفحة مفتوحة.";
+    $("error").textContent = "";
   } else {
     $("error").textContent = "فعّل الإشعارات من إعدادات المتصفح عشان يوصلك التنبيه.";
   }
+  if (current.booking?.status === "active") notifications(current.booking);
 };
+$("arrive").onclick = () => submit("arrive", { id: current.booking.id }, $("arrive"));
 $("cancel").onclick = () => {
-  if (confirm("متأكد إنك عايز تلغي دورك؟"))
-    submit("cancel", { id: current.booking.id }, $("cancel"));
+  if (confirm("متأكد إنك عايز تلغي دورك؟")) submit("cancel", { id: current.booking.id }, $("cancel"));
 };
-request();
-setInterval(() => {
-  if (!busy && !document.hidden) request();
-}, 5000);
-document.addEventListener("visibilitychange", () => {
-  if (!busy && !document.hidden) request();
-});
+const watchBreaks = followQueue(refresh);

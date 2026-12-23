@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/style.css" />
     <link rel="preload" href="/hero.webp" as="image" />
     <script defer src="/icons.js"></script>
+    <script defer src="/live.js"></script>
     <script defer src="/app.js"></script>
   </head>
   <body>
@@ -72,9 +73,8 @@
         <div>
           <div class="eyebrow">الحجز أونلاين</div>
           <h2 id="title">احجز دورك</h2>
-          <p>
-            كل حلاق ليه طابور مستقل. الوقت تقديري وبيتحدّث تلقائيًا كل ما الدور
-            يتحرك.
+          <p id="hint">
+            اختار حلاقك أو سيبنا نرشّح لك أقل وقت انتظار. الوقت تقديري وبيتحدّث مع حركة الدور.
           </p>
           <p id="notice" role="status"></p>
         </div>
@@ -100,19 +100,34 @@
             /></label>
             <label
               >الحلاق<select id="choice" name="user" required>
-                <option value="">اختار حلاقك</option>
+                <option value="fastest">أسرع حلاق متاح</option>
               </select></label
             >
             <label>الخدمة<select id="service-choice" name="service_id" required>
               <option value="">اختار الخدمة</option>
             </select></label>
-            <div id="preview"></div>
-            <button class="gold">
+            <div id="preview" hidden>
+              <img id="pick-image" alt="">
+              <div><strong id="pick-name"></strong><span id="pick-time"></span></div>
+              <div id="pick-service"></div>
+            </div>
+            <button class="gold" id="confirm-booking" disabled>
               <i data-lucide="calendar-check"></i>تأكيد الحجز
             </button>
           </form>
           <div id="ticket" hidden>
-            <div id="details" aria-live="polite"></div>
+            <div id="details">
+              <div class="ticket-head">
+                <img id="ticket-image" alt="">
+                <div><h3 id="barber-name"></h3><span id="ticket-service"></span></div>
+                <bdi dir="ltr" id="ticket-number"></bdi>
+              </div>
+              <strong id="ticket-status" role="status"></strong>
+              <div id="ticket-time"></div>
+              <div id="arrival-state"></div>
+            </div>
+            <button id="arrive" class="gold" type="button"><i data-lucide="map-pin-check"></i>أنا وصلت للصالون</button>
+            <a class="btn" id="route" target="_blank" rel="noreferrer"><i data-lucide="navigation"></i>الاتجاهات للصالون</a>
             <button id="notify" type="button" class="notify-button">فعّل تنبيه قرب دورك</button>
             <button id="cancel">إلغاء الحجز</button>
           </div>

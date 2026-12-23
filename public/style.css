@@ -418,9 +418,82 @@ h3 {
   bottom: 30px;
 }
 #book {
-  grid-template-columns: 1fr 1.2fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   gap: 7vw;
+  align-items: start;
 }
+.choose-service {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  color: var(--gold);
+  background: none;
+}
+#reserve, #reserve label, #ticket, #book .panel, #walk-form {
+  min-width: 0;
+}
+#preview, .ticket-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+#preview {
+  padding: 14px;
+  background: #e5b66c0a;
+  border: 1px solid #e5b66c44;
+  border-radius: 10px;
+  font-size: 15px;
+}
+#preview img, .ticket-head img {
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  width: 50px;
+  height: 50px;
+  border: 1px solid var(--gold);
+}
+#preview span, #pick-service, #ticket-service {
+  display: block;
+  color: #dfdbd5;
+  font-size: 14px;
+}
+#pick-service:not(:empty) {
+  border-top: 1px solid var(--edge);
+  grid-column: 1 / -1;
+  padding-top: 8px;
+}
+#details {
+  text-align: center;
+}
+.ticket-head {
+  text-align: start;
+  grid-template-columns: auto 1fr auto;
+  border-bottom: 1px dashed #e5b66c66;
+  padding-bottom: 20px;
+}
+#barber-name { font-size: 19px; }
+#ticket-number { font: 26px Oswald, sans-serif; }
+#ticket-status {
+  display: block;
+  font-size: clamp(19px, 2vw, 26px);
+  margin: 18px 0 4px;
+  color: #faf7f1;
+}
+#arrival-state, .present { color: #83dba9; }
+#arrival-state:not(:empty) { margin-top: 10px; }
+#ticket { gap: 12px; }
+#ticket .btn, #ticket button { padding-inline: 8px; min-height: 48px; }
+#cancel { border-color: transparent; color: #e4b8aa; }
+#walk-in {
+  color: var(--gold);
+  padding-block: 12px;
+  border-block: 1px solid var(--edge);
+}
+#walk-in summary { cursor: pointer; font-weight: 750; padding-block: 8px; }
+#walk-form { color: white; padding-top: 10px; }
+.row span { font-size: 14px; }
+.staff .actions { flex-wrap: wrap; }
 .panel {
   background: #191918;
   border: 1px solid var(--edge);
@@ -679,8 +752,13 @@ footer {
     grid-template-columns: repeat(2, 1fr);
   }
   #book {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+  #book h2 { margin-bottom: 10px; }
+  #hint, #ticket-time, .ticket-head span { font-size: 15px; }
+  .ticket-head { gap: 8px; }
+  .ticket-head img { width: 40px; height: 40px; }
+  #ticket-number { font-size: 22px; }
 }
 @media (max-width: 760px) {
   .wrap {

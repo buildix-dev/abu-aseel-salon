@@ -11,19 +11,31 @@ function signedIn(ok) {
 }
 function render(data) {
   signedIn(true);
-  if (previous === JSON.stringify(data)) return;
-  previous = JSON.stringify(data);
+  watchBreaks([data]);
+  const paused = data.break_until > Date.now();
+  if (previous === JSON.stringify([data, paused])) return;
+  previous = JSON.stringify([data, paused]);
   $("welcome").textContent = "أهلاً يا " + data.name;
-  $("toggle").textContent = data.open
-    ? "إيقاف استقبال حجوزات جديدة"
-    : "فتح الحجز";
+  $("toggle").textContent = data.open ? "إيقاف استقبال حجوزات جديدة" : "فتح الحجز";
   $("toggle").onclick = () => act(data.open ? "pause" : "open");
-  const onBreak = data.break_until && data.break_until > Date.now();
-  $("break-status").textContent = onBreak
-    ? "استراحة حتى " + new Date(data.break_until).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" })
+  $("break-status").textContent = paused
+    ? "استراحة حتى " +
+      new Date(data.break_until).toLocaleTimeString("ar-EG", {
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "Africa/Cairo",
+      })
     : "";
-  $("break-toggle").textContent = onBreak ? "إنهاء الاستراحة" : "استراحة 15 دقيقة";
-  $("break-toggle").onclick = () => act(onBreak ? "return" : "break", null, 15);
+  $("break-toggle").textContent = paused ? "إنهاء الاستراحة" : "استراحة 15 دقيقة";
+  $("break-toggle").onclick = () => act(paused ? "return" : "break", null, 15);
+  const services = $("walk-service");
+  const selected = services.value;
+  services.replaceChildren(new Option("اختار الخدمة", ""));
+  for (const service of data.services.filter((s) => s.active))
+    services.add(new Option(service.name, service.id));
+  services.value = selected;
+  $("walk-form").querySelector("button").disabled = !data.open || paused;
+  $("walk-in").hidden = !data.open || paused;
   const list = $("list");
   list.replaceChildren();
   const heading = (text) => {
@@ -32,7 +44,7 @@ function render(data) {
     list.append(h);
   };
   if (!data.rows.length) heading("مفيش حجوزات حاليًا");
-  data.rows.forEach(({ id, name, phone, started }, index) => {
+  data.rows.forEach(({ id, name, phone, started, service_id, status }, index) => {
     if (!index) heading(started ? "على الكرسي" : "الدور الحالي");
     if (index === 1) heading("في الانتظار (" + (data.rows.length - 1) + ")");
     const row = document.createElement("div");
@@ -40,18 +52,29 @@ function render(data) {
     row.innerHTML = '<div><b></b><a dir="ltr"></a></div>';
     row.querySelector("b").textContent = "#" + id + " • " + name;
     const link = row.querySelector("a");
-    link.href = "tel:" + phone;
-    link.textContent = phone;
+    if (phone) {
+      link.href = "tel:" + phone;
+      link.textContent = phone;
+    } else link.remove();
+    const service = data.services.find((s) => s.id === service_id);
+    const description = document.createElement("div");
+    description.textContent = service
+      ? service.name + (service.price_egp == null ? "" : " · " + service.price_egp + " جنيه")
+      : "";
+    const arrival = document.createElement("span");
+    arrival.className = status === "arrived" ? "present" : "";
+    arrival.textContent = started ? "" : status === "arrived" ? "✓ وصل" : "لم يؤكد الوصول";
+    row.firstChild.append(description, arrival);
     if (!index) {
       const actions = document.createElement("div");
       actions.className = "actions";
       const add = (label, action, primary) => {
         const btn = document.createElement("button");
         btn.textContent = label;
+        btn.disabled = paused;
         if (primary) btn.className = "gold";
         btn.onclick = () => {
-          if (action !== "absent" || confirm("تخطي " + name + " لعدم الحضور؟"))
-            act(action, id);
+          if (action !== "absent" || confirm("تخطي " + name + " لعدم الحضور؟")) act(action, id);
         };
         actions.append(btn);
       };
@@ -68,7 +91,10 @@ function render(data) {
 const act = (action, id, minutes) => request("me/action", { action, id, minutes });
 let seq = 0;
 async function request(route = "me", body) {
-  if (busy) return;
+  if (busy) {
+    if (!body) pending = true;
+    return;
+  }
   const n = ++seq;
   if (body) busy = true;
   try {
@@ -96,11 +122,21 @@ async function request(route = "me", body) {
       return request();
     }
     if (route === "me/logout") return signedIn(false);
+    if (route === "me/walk-in") {
+      $("walk-form").reset();
+      $("walk-in").open = false;
+    }
     render(data);
   } catch {
     $("error").textContent = "الاتصال اتقطع، راجع حالة الدور لما النت يرجع.";
   } finally {
-    if (n === seq) busy = false;
+    if (n === seq) {
+      busy = false;
+      if (pending) {
+        pending = false;
+        request();
+      }
+    }
   }
 }
 $("login").onsubmit = (e) => {
@@ -108,7 +144,9 @@ $("login").onsubmit = (e) => {
   request("login", Object.fromEntries(new FormData(e.target)));
 };
 $("logout").onclick = () => request("me/logout", {});
-request();
-setInterval(() => {
-  if (!document.hidden && !$("board").hidden) request();
-}, 5000);
+$("walk-form").onsubmit = (event) => {
+  event.preventDefault();
+  request("me/walk-in", Object.fromEntries(new FormData(event.currentTarget)));
+};
+let pending = false;
+const watchBreaks = followQueue(() => request());

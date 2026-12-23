@@ -17,6 +17,7 @@ function render(data) {
   signedIn(true);
   $("dashboard-error").textContent = "";
   const barbers = data.barbers;
+  watchBreaks(barbers);
   const today = barbers.reduce((sum, b) => sum + b.todayDone, 0);
   const month = barbers.reduce((sum, b) => sum + b.monthDone, 0);
   const waiting = barbers.reduce((sum, b) => sum + b.count, 0);
@@ -57,14 +58,23 @@ function render(data) {
     status.textContent = !b.enabled
       ? "الحساب معطّل"
       : onBreak
-        ? "استراحة حتى " + new Date(b.break_until).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" })
+        ? "استراحة حتى " +
+          new Date(b.break_until).toLocaleTimeString("ar-EG", {
+            hour: "numeric",
+            minute: "2-digit",
+            timeZone: "Africa/Cairo",
+          })
         : b.open
           ? "يستقبل حجوزات"
           : "الحجز متوقف";
     head.append(image, info, status);
     const stats = document.createElement("div");
     stats.className = "barber-stats";
-    for (const [label, value] of [["في الدور", b.count], ["اليوم", b.todayDone], ["هذا الشهر", b.monthDone]]) {
+    for (const [label, value] of [
+      ["في الدور", b.count],
+      ["اليوم", b.todayDone],
+      ["هذا الشهر", b.monthDone],
+    ]) {
       const block = document.createElement("div");
       const number = document.createElement("strong");
       number.textContent = value;
@@ -89,16 +99,26 @@ function render(data) {
       row.className = "queue-item";
       const customer = document.createElement("span");
       customer.textContent = `#${ticket.id} · ${ticket.name}${i === 0 && ticket.started ? " (على الكرسي)" : ""}`;
+      const service = data.services.find((s) => s.id === ticket.service_id);
+      if (service) customer.textContent += " · " + service.name;
+      if (!ticket.started && ticket.status === "arrived") customer.textContent += " · وصل";
       const phone = document.createElement("span");
       phone.dir = "ltr";
-      phone.textContent = ticket.phone;
+      phone.textContent = ticket.phone || "داخل الصالون";
       row.append(customer, phone);
       items.append(row);
     }
     const actions = document.createElement("div");
     actions.className = "admin-actions";
     if (b.user !== "aseel")
-      actions.append(button(b.enabled ? "تعطيل الحساب" : "تفعيل الحساب", b.enabled ? "disable" : "enable", b.user, b.enabled ? "danger" : ""));
+      actions.append(
+        button(
+          b.enabled ? "تعطيل الحساب" : "تفعيل الحساب",
+          b.enabled ? "disable" : "enable",
+          b.user,
+          b.enabled ? "danger" : "",
+        ),
+      );
     actions.append(
       button(b.open ? "إيقاف الحجز" : "فتح الحجز", b.open ? "pause" : "open", b.user),
       button("إعادة كلمة السر", "reset-password", b.user),
@@ -108,36 +128,67 @@ function render(data) {
     return card;
   });
   $("barbers").replaceChildren(...cards);
-  $("services").replaceChildren(
-    ...(data.services.length
-      ? data.services.map((service) => {
-          const item = document.createElement("div");
-          item.className = "service-item";
-          const name = document.createElement("strong");
-          name.textContent = service.name;
-          const form = document.createElement("form");
-          form.className = "service-edit";
-          form.innerHTML = '<input name="id" type="hidden"><label>المدة بالدقائق<input name="minutes" type="number" min="1" max="240" required></label><label>السعر بالجنيه<input name="price_egp" type="number" min="0" step="1" placeholder="لم يحدد"></label><button type="submit">حفظ</button>';
-          form.elements.id.value = service.id;
-          form.elements.minutes.value = service.minutes;
-          form.elements.price_egp.value = service.price_egp ?? "";
-          item.append(name, form);
-          return item;
-        })
-      : [Object.assign(document.createElement("p"), { textContent: "شغّل ترحيل الخدمات في Supabase لعرض الخدمات." })]),
+  const drafts = new Map(
+    [...document.querySelectorAll(".service-edit[data-dirty]")].map((form) => [
+      form.elements.id.value,
+      Object.fromEntries(new FormData(form)),
+    ]),
   );
-  $("updated").textContent = "آخر تحديث " + new Date().toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" });
+  if (!document.activeElement.closest(".service-edit") || !drafts.size) {
+    $("services").replaceChildren(
+      ...(data.services.length
+        ? data.services.map((service) => {
+            const item = document.createElement("div");
+            item.className = "service-item";
+            const name = document.createElement("strong");
+            name.textContent = service.name;
+            const form = document.createElement("form");
+            form.className = "service-edit";
+            form.innerHTML =
+              '<input name="id" type="hidden"><label>المدة بالدقائق<input name="minutes" type="number" min="1" max="240" required></label><label>السعر بالجنيه<input name="price_egp" type="number" min="0" step="1" placeholder="لم يحدد"></label><button type="submit">حفظ</button>';
+            form.elements.id.value = service.id;
+            form.elements.minutes.value = service.minutes;
+            form.elements.price_egp.value = service.price_egp ?? "";
+            const draft = drafts.get(service.id);
+            if (draft) {
+              form.elements.minutes.value = draft.minutes;
+              form.elements.price_egp.value = draft.price_egp;
+              form.dataset.dirty = "true";
+            }
+            item.append(name, form);
+            return item;
+          })
+        : [
+            Object.assign(document.createElement("p"), {
+              textContent: "شغّل ترحيل الخدمات في Supabase لعرض الخدمات.",
+            }),
+          ]),
+    );
+  }
+  $("updated").textContent =
+    "آخر تحديث " +
+    new Date().toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" });
 }
 async function request(route = "admin/overview", body) {
-  if (busy) return;
+  if (busy) {
+    if (!body) pending = true;
+    return;
+  }
+  const n = ++seq;
   busy = !!body;
   try {
-    const response = await fetch("/api/" + route, body ? {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    } : {});
+    const response = await fetch(
+      "/api/" + route,
+      body
+        ? {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }
+        : {},
+    );
     const data = await response.json();
+    if (n !== seq) return;
     if (response.status === 401) {
       signedIn(false);
       return;
@@ -165,11 +216,21 @@ async function request(route = "admin/overview", body) {
       $("new-password").textContent = data.temporaryPassword;
       $("password-dialog").showModal();
     }
+    if (route === "admin/services") {
+      for (const form of document.querySelectorAll(".service-edit"))
+        if (form.elements.id.value === body.id) delete form.dataset.dirty;
+    }
     render(data.barbers ? data : await getOverview());
   } catch {
     $("dashboard-error").textContent = "تعذر الاتصال، حاول التحديث.";
   } finally {
-    busy = false;
+    if (n === seq) {
+      busy = false;
+      if (pending) {
+        pending = false;
+        request();
+      }
+    }
   }
 }
 async function getOverview() {
@@ -204,7 +265,9 @@ $("copy-password").addEventListener("click", async () => {
   await navigator.clipboard.writeText($("new-password").textContent);
   $("copy-password").textContent = "اتنسخت";
 });
-request();
-setInterval(() => {
-  if (!document.hidden && !$("dashboard").hidden) request();
-}, 15000);
+$("services").addEventListener("input", (event) => {
+  event.target.form.dataset.dirty = "true";
+});
+let seq = 0,
+  pending = false;
+const watchBreaks = followQueue(() => request());
