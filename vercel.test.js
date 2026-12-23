@@ -12,7 +12,7 @@ test("Vercel instances share queue changes without exposing tickets in CDN respo
   async function instance() {
     delete require.cache[require.resolve("./server")];
     const app = express();
-    app.use(express.static("public"));
+    app.use(express.static("public", { index: false }));
     app.use(require("./server"));
     const server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -21,6 +21,9 @@ test("Vercel instances share queue changes without exposing tickets in CDN respo
   }
   const first = await instance();
   const second = await instance();
+  const home = await fetch(first + "/");
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /id="reserve"/);
   const revision = async (base) => {
     const response = await fetch(base + "/api/updates");
     assert.match(response.headers.get("cache-control"), /s-maxage=4/);

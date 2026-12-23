@@ -80,6 +80,8 @@ app.use(
     },
   }),
 );
+// Vercel serves individual assets directly but routes the bare domain to Express.
+app.get("/", (_, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 if (!onVercel) {
   app.use(express.static(path.join(__dirname, "public")));
   for (const [url, file] of Object.entries(require("./assets")))
