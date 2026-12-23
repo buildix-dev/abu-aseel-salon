@@ -62,6 +62,9 @@ test("Independent queues, ticket privacy, timing and staff controls", async (t) 
   await staff("login", { user: a.user, password: "wrong" }, 401);
   await staff("login", { user: a.login, password: accounts[a.user] });
   await other("login", { user: b.user, password: accounts[b.user] });
+  assert.equal((await staff("me")).isAdmin, true);
+  assert.equal((await other("me")).isAdmin, false);
+  await other("admin/overview", null, 403);
   await x("book", { ...params, phone: "010" }, 400);
   const first = (await x("book", params)).booking;
   assert.equal(first.count, 0);
@@ -169,7 +172,11 @@ test("Independent queues, ticket privacy, timing and staff controls", async (t) 
       await barber.fill("[name=user]", a.login);
       await barber.fill("[name=password]", accounts[a.user]);
       await barber.click("#login button");
+      await barber.waitForURL(url + "/admin.html");
+      await barber.waitForSelector(".barber-card");
+      await barber.getByText("لوحة الحلاق", { exact: true }).click();
       await barber.waitForSelector(".present");
+      await barber.waitForSelector("#back-to-admin");
       const admin = await barber.context().newPage();
       await admin.goto(url + "/admin.html");
       await admin.waitForSelector(".queue-item");

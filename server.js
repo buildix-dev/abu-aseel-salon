@@ -356,9 +356,10 @@ const authenticate = route(async (req, res, next) => {
     next();
   });
 app.use("/api/me", authenticate);
+const isAdmin = barber => barber?.user === "aseel";
 const dashboard = async (b) => {
   const [account, rows, services] = await Promise.all([getStaff(b.user), queue(b.user), servicesQuery()]);
-  return { ...b, open: account.open, enabled: account.enabled, break_until: account.break_until, rows, services };
+  return { ...b, isAdmin: isAdmin(b), open: account.open, enabled: account.enabled, break_until: account.break_until, rows, services };
 };
 app.post("/api/me/walk-in", route((req, res) => enqueue(req, res, true)));
 app.get(
@@ -433,7 +434,7 @@ app.post(
 );
 
 const adminOnly = (req, res, next) =>
-  req.barber?.user === "aseel" ? next() : fail(res, "صلاحية الإدارة مطلوبة", 403);
+  isAdmin(req.barber) ? next() : fail(res, "صلاحية الإدارة مطلوبة", 403);
 app.use("/api/admin", authenticate, adminOnly);
 function cairoPeriodStart(now, firstOfMonth = false) {
   const parts = Object.fromEntries(

@@ -5,11 +5,18 @@ function signedIn(ok) {
   $("login").hidden = ok;
   $("board").hidden = !ok;
   if (!ok) {
+    if (location.search) history.replaceState(null, "", location.pathname);
+    $("back-to-admin").hidden = true;
     $("list").replaceChildren();
     previous = "";
   }
 }
 function render(data) {
+  if (data.isAdmin && new URLSearchParams(location.search).get("view") !== "queue") {
+    location.replace("/admin.html");
+    return;
+  }
+  $("back-to-admin").hidden = !data.isAdmin;
   signedIn(true);
   watchBreaks([data]);
   const paused = data.break_until > Date.now();
