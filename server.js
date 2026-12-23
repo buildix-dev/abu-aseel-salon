@@ -82,10 +82,12 @@ app.use(
 );
 // Vercel serves individual assets directly but routes the bare domain to Express.
 app.get("/", (_, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
-if (!onVercel) {
-  app.use(express.static(path.join(__dirname, "public")));
-  for (const [url, file] of Object.entries(require("./assets")))
-    app.get("/" + url, (_, res) => res.sendFile(path.join(__dirname, "node_modules", file)));
+if (!onVercel) app.use(express.static(path.join(__dirname, "public")));
+// The Git integration can collect public/ before the build copies these assets.
+for (const [url, file] of Object.entries(require("./assets"))) {
+  app.get("/" + url, (_, res) => res.sendFile(file, {
+    headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" },
+  }));
 }
 const fail = (res, error, status = 400) => res.status(status).json({ error });
 app.use(
