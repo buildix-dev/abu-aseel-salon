@@ -113,6 +113,50 @@ test("Independent queues, ticket privacy, timing and staff controls", async (t) 
   await y("cancel", { id: smart.id });
   await staff("me/action", { action: "start", id: walk.id });
   await staff("me/action", { action: "done", id: walk.id });
+  await t.test("Owner manages services and staff without losing bookings", async () => {
+    const person = {
+      login: "Test Barber",
+      name: "حلاق تجربة",
+      phone: "01033333333",
+      password: "Example-local-123",
+    };
+    await other("admin/profiles", person, 403);
+    await other("admin/services", { action: "create" }, 403);
+    await staff("admin/profiles", { ...person, login: a.login }, 409);
+    await staff("admin/profiles", { ...person, password: "123" }, 400);
+    await staff("admin/profiles", person);
+    const initial = (await staff("admin/overview")).barbers.find((row) => row.login === person.login);
+    assert.ok(initial);
+    const worker = client();
+    await worker("login", { user: person.login, password: person.password });
+    assert.equal((await worker("me")).isAdmin, false);
+    const user = initial.user;
+    await staff("admin/profiles", { user, login: "Barber Two", name: "حلاق جديد" });
+    assert.equal((await worker("me")).name, "حلاق جديد");
+    const settings = { action: "create", name: "غسيل الشعر", minutes: 14, price_egp: 70 };
+    await staff("admin/services", settings);
+    await staff("admin/services", settings, 409);
+    const service = (await x("state")).services.find((s) => s.name === settings.name);
+    assert.equal(service.price_egp, 70);
+    const id = service.id;
+    await staff("admin/services", { id, action: "save", name: "غسيل", minutes: 20, price_egp: 80 });
+    await staff("admin/services", { id, action: "hide" });
+    assert.ok(!(await x("state")).services.some((s) => s.id === id));
+    await staff("admin/services", { id, action: "show" });
+    assert.equal((await x("state")).services.find((s) => s.id === id).name, "غسيل");
+    await staff("admin/services", { id, action: "delete" });
+    assert.ok(!(await staff("admin/overview")).services.some((s) => s.id === id));
+    await staff("admin/services", { id: "haircut", action: "delete" }, 409);
+    const order = (await x("book", { ...params, user })).booking;
+    await staff("admin/staff", { action: "disable", user }, 409);
+    await x("cancel", { id: order.id });
+    await staff("admin/staff", { action: "set-password", user, password: "New-local-pass-1" });
+    await worker("me", null, 401);
+    await worker("login", { user: "Barber Two", password: "New-local-pass-1" });
+    await staff("admin/staff", { action: "disable", user });
+    assert.ok(!(await x("state")).barbers.some((b) => b.user === user));
+    await worker("me", null, 401);
+  });
   await t.test("Reset passwords are shown once and never appended to the initial accounts file", async () => {
     const file = path.join(dir, "accounts.txt");
     const initialSize = fs.statSync(file).size;
@@ -180,6 +224,35 @@ test("Independent queues, ticket privacy, timing and staff controls", async (t) 
       const admin = await barber.context().newPage();
       await admin.goto(url + "/admin.html");
       await admin.waitForSelector(".queue-item");
+      await admin.click("#add-barber");
+      await admin.fill("#editor [name=name]", "حلاق المتصفح");
+      await admin.fill("#editor [name=login]", "Browser Barber");
+      await admin.fill("#editor [name=password]", "BrowserTest-123");
+      await admin.fill("#editor [name=confirm]", "BrowserTest-123");
+      await admin.setInputFiles(
+        "#editor [name=photo]",
+        path.join(__dirname, "public/persons/ahmed-tharwat.webp"),
+      );
+      await admin.click("#save-editor");
+      await admin.waitForSelector("#editor", { state: "hidden", timeout: 5000 });
+      await first.locator(".person b").filter({ hasText: "حلاق المتصفح" }).waitFor();
+      const added = admin.locator(".barber-card").filter({ hasText: "حلاق المتصفح" });
+      await added.locator("img[src^='/api/photo/']").waitFor();
+      await admin.waitForFunction(
+        () => document.querySelector("img[src^='/api/photo/']")?.naturalWidth === 480,
+        {},
+        { timeout: 3500 },
+      );
+      await admin.click("#add-service");
+      await admin.fill("#editor [name=name]", "خدمة تجريبية");
+      await admin.click("#save-editor");
+      const extra = admin.locator(".service-item").filter({ hasText: "خدمة تجريبية" });
+      await extra.getByText("إخفاء", { exact: true }).click();
+      await extra.getByText("إظهار", { exact: true }).waitFor();
+      admin.once("dialog", (dlg) => dlg.accept());
+      await extra.getByText("حذف", { exact: true }).click();
+      await extra.waitFor({ state: "hidden" });
+      assert.ok(await admin.evaluate(() => document.body.scrollWidth <= innerWidth));
       const price = admin.locator("[name=price_egp]").first();
       await price.fill("125");
       await barber.click("#walk-in summary");

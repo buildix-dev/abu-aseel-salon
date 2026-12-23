@@ -12,8 +12,12 @@
   </head>
   <body class="admin">
     <header class="admin-top">
-      <a href="/" class="brand"><i data-lucide="scissors"></i><span>أبو أسيل<small>إدارة الصالون</small></span></a>
-      <div class="admin-top-actions"><a href="/staff.html?view=queue">لوحة الحلاق</a><button id="logout" hidden>خروج</button></div>
+      <a href="/" class="brand"
+        ><i data-lucide="scissors"></i><span>أبو أسيل<small>إدارة الصالون</small></span></a
+      >
+      <div class="admin-top-actions">
+        <a href="/staff.html?view=queue">لوحة الحلاق</a><button id="logout" hidden>خروج</button>
+      </div>
     </header>
     <main class="admin-main">
       <section id="login-panel" class="admin-login panel">
@@ -22,31 +26,104 @@
         <p>سجّل دخولك لمتابعة الفريق والحجوزات.</p>
         <form id="login">
           <label>اسم المستخدم<input name="user" autocomplete="username" required dir="ltr" /></label>
-          <label>كلمة السر<input name="password" type="password" autocomplete="current-password" required dir="ltr" /></label>
+          <label
+            >كلمة السر<input name="password" type="password" autocomplete="current-password" required dir="ltr"
+          /></label>
           <button class="gold">دخول لوحة الإدارة</button>
         </form>
         <p id="login-error" class="error" role="alert"></p>
       </section>
       <section id="dashboard" hidden>
         <div class="dashboard-heading">
-          <div><div class="eyebrow">نظرة عامة</div><h1>إدارة الصالون</h1></div>
+          <div>
+            <div class="eyebrow">نظرة عامة</div>
+            <h1>إدارة الصالون</h1>
+          </div>
           <button id="refresh">تحديث البيانات</button>
         </div>
         <p id="dashboard-error" class="error" role="alert"></p>
         <div id="summary" class="summary-grid"></div>
-        <div class="section-heading"><div><div class="eyebrow">الفريق</div><h2>الحلاقون والطوابير</h2></div><span id="updated"></span></div>
+        <div class="manage-links">
+          <button class="gold" id="add-barber">+ إضافة حلاق</button
+          ><button id="add-service">+ إضافة خدمة</button><a href="#catalog">إدارة الخدمات ↓</a>
+        </div>
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">الفريق</div>
+            <h2>الحلاقون والطوابير</h2>
+          </div>
+          <span id="updated"></span>
+        </div>
         <div id="barbers" class="barber-grid"></div>
-        <section class="service-section panel">
-          <div class="section-heading"><div><div class="eyebrow">الخدمات</div><h2>الخدمات المتاحة</h2></div></div>
+        <section id="catalog" class="service-section panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">الخدمات</div>
+              <h2>قائمة الخدمات</h2>
+            </div>
+            <button id="new-service">+ إضافة خدمة</button>
+          </div>
           <div id="services" class="service-list"></div>
         </section>
       </section>
     </main>
+    <div id="saved" role="status" hidden></div>
+    <dialog class="password-dialog" id="editor" aria-labelledby="editor-title">
+      <h2 id="editor-title"></h2>
+      <form id="editor-form">
+        <label id="name-label"
+          ><span>الاسم</span><input name="name" required minlength="2" maxlength="60"
+        /></label>
+        <fieldset id="profile-fields">
+          <label
+            >اسم المستخدم<input name="login" required minlength="3" maxlength="40" autocomplete="off"
+          /></label>
+          <label>رقم الموبايل للعرض (اختياري)<input name="phone" type="tel" maxlength="18" /></label>
+          <label
+            >صورة الحلاق (اختياري)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"
+          /></label>
+          <label id="remove-photo"><input type="checkbox" name="removePhoto" /> إزالة الصورة الحالية</label>
+        </fieldset>
+        <fieldset id="key-fields">
+          <label
+            >كلمة السر (٨ أحرف على الأقل)<input
+              name="password"
+              type="password"
+              required
+              minlength="8"
+              maxlength="128"
+              autocomplete="new-password"
+              dir="ltr"
+          /></label>
+          <label
+            >تأكيد كلمة السر<input
+              name="confirm"
+              type="password"
+              required
+              autocomplete="new-password"
+              dir="ltr"
+          /></label>
+        </fieldset>
+        <fieldset id="service-fields">
+          <label
+            >المدة بالدقائق<input name="minutes" type="number" min="1" max="240" required value="30"
+          /></label>
+          <label>السعر بالجنيه (اختياري)<input name="price_egp" type="number" min="0" max="1000000" /></label>
+        </fieldset>
+        <p id="editor-error" class="error" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="save-editor" class="gold">حفظ</button
+          ><button type="button" id="cancel-editor">إلغاء</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="password-dialog" class="password-dialog">
       <h2>كلمة السر الجديدة</h2>
       <p>انسخها وشاركها مع الحلاق مباشرة. مش هتظهر تاني بعد قفل النافذة.</p>
       <output id="new-password" dir="ltr"></output>
-      <div class="dialog-actions"><button id="copy-password">نسخ</button><button id="close-dialog" class="gold">تم</button></div>
+      <div class="dialog-actions">
+        <button id="copy-password">نسخ</button><button id="close-dialog" class="gold">تم</button>
+      </div>
     </dialog>
   </body>
 </html>

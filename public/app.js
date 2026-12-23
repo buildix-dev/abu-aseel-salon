@@ -156,7 +156,11 @@ function render(data) {
   }
   const open = barbers.filter((b) => b.open);
   const active = t?.status === "active";
-  if (!current) {
+  const profiles = list => JSON.stringify(list?.map(b=>[b.user,b.name,b.image,b.phone,b.role]));
+  if (profiles(current?.barbers) !== profiles(barbers)) {
+    const selected = choice.value;
+    $("people").replaceChildren();
+    choice.options.length = 1;
     for (const b of barbers) {
       const card = document.createElement("button");
       card.className = "person";
@@ -190,6 +194,8 @@ function render(data) {
       $("people").append(profile);
       choice.add(new Option(b.name, b.user));
     }
+    choice.value = selected;
+    if (selected && !choice.value) $("error").textContent = "الحلاق مش متاح، اختار حلاق تاني.";
     lucide.createIcons();
   }
   current = data;

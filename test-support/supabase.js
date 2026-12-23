@@ -13,8 +13,41 @@ async function testDatabase(t) {
     ],
   };
   const api = express();
+  const files = new Map();
+  api.post(
+    "/storage/v1/object/salon-profiles/:dir/:file",
+    express.raw({ type: () => true, limit: "512kb" }),
+    (req, res) => {
+      const key = req.params.dir + "/" + req.params.file;
+      if (files.has(key))
+        return res.status(409).json({ error: "Duplicate", statusCode: "409", message: "exists" });
+      files.set(key, req.body);
+      res.json({ Key: key });
+    },
+  );
+  api.get("/storage/v1/object/:bucket/:dir/:file", (req, res) => {
+    const body = files.get(req.params.dir + "/" + req.params.file);
+    if (!body) return res.sendStatus(404);
+    res.send(body);
+  });
+  api.get("/storage/v1/object/authenticated/:bucket/:dir/:file", (req, res) => {
+    res.send(files.get(req.params.dir + "/" + req.params.file));
+  });
   const calls = [];
   api.use(express.json());
+  api.post("/storage/v1/object/list/salon-profiles", (_, res) => {
+    res.json(
+      [...files.keys()]
+        .filter((k) => k.startsWith("team/"))
+        .sort()
+        .reverse()
+        .map((k) => ({ name: k.slice(5) })),
+    );
+  });
+  api.delete("/storage/v1/object/salon-profiles", (req, res) => {
+    req.body.prefixes.forEach((k) => files.delete(k));
+    res.json([]);
+  });
   api.all("/rest/v1/:table", (req, res) => {
     const table = req.params.table;
     calls.push([req.method, table, req.query.select]);

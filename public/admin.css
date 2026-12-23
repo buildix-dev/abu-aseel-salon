@@ -79,7 +79,10 @@
 }
 .stat-card strong {
   color: var(--gold);
-  font: 700 34px/1.3 Oswald, Cairo, sans-serif;
+  font:
+    700 34px/1.3 Oswald,
+    Cairo,
+    sans-serif;
 }
 .section-heading {
   margin-bottom: 18px;
@@ -114,7 +117,9 @@
   margin: 0;
 }
 .barber-card-head small {
-  font: 500 13px Cairo, sans-serif;
+  font:
+    500 13px Cairo,
+    sans-serif;
   letter-spacing: 0;
   color: #b9b3a8;
 }
@@ -151,7 +156,10 @@
   display: block;
 }
 .barber-stats strong {
-  font: 700 25px/1.25 Oswald, Cairo, sans-serif;
+  font:
+    700 25px/1.25 Oswald,
+    Cairo,
+    sans-serif;
   color: var(--gold);
 }
 .barber-stats span {
@@ -210,8 +218,134 @@
 }
 .service-list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 22px;
+}
+.manage-links {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0 0 32px;
+}
+.manage-links a {
+  color: var(--gold);
+  margin-inline-start: auto;
+}
+.manage-links button,
+#new-service {
+  min-height: 46px;
+  padding-inline: 16px;
+}
+.barber-card-head > div,
+.service-item,
+.queue-item span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.barber-card-head {
+  flex-wrap: wrap;
+}
+.barber-card-head img {
+  flex: none;
+}
+.service-item strong {
+  color: var(--gold);
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+.inactive strong {
+  color: #c1b9ae;
+}
+.service-edit {
   gap: 10px;
+  margin-bottom: 12px;
+}
+.service-item button {
+  min-height: 42px;
+  flex: 1;
+  padding-inline: 8px;
+}
+#editor {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+#editor fieldset {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  display: grid;
+  gap: 12px;
+}
+#editor input[type="file"] {
+  font-size: 14px;
+  max-width: 100%;
+}
+#editor form {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+#remove-photo input {
+  display: inline;
+  width: 18px;
+  min-height: 18px;
+  vertical-align: middle;
+  accent-color: var(--gold);
+}
+#editor-error:empty {
+  display: none;
+}
+#saved {
+  position: fixed;
+  z-index: 10;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #201d17;
+  color: #f9dfac;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  padding: 10px 24px;
+  max-width: 92vw;
+  width: max-content;
+  box-shadow: 0 8px 28px #0008;
+}
+@media (max-width: 560px) {
+  .manage-links {
+    gap: 8px;
+  }
+  .manage-links button {
+    flex: 1;
+    white-space: nowrap;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  .manage-links a {
+    margin: 0;
+  }
+  #new-service {
+    font-size: 13px;
+    white-space: nowrap;
+    padding-inline: 8px;
+  }
+  .service-section .section-heading {
+    align-items: center;
+    gap: 6px;
+  }
+  .service-section h2 {
+    font-size: 20px;
+  }
+  #editor {
+    padding: 18px;
+  }
+  .barber-card-head > div {
+    flex: 1;
+  }
+  .barber-card-head h3 {
+    font-size: 17px;
+  }
 }
 .service-item {
   border-top: 1px solid var(--edge);
@@ -263,9 +397,6 @@
 @media (max-width: 800px) {
   .barber-grid {
     grid-template-columns: 1fr;
-  }
-  .service-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 560px) {

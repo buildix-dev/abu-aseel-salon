@@ -1,6 +1,127 @@
 const $ = (id) => document.getElementById(id);
 let busy = false;
+const editor = $("editor"),
+  editForm = $("editor-form");
+let mode, editing, savedTimer;
+function notice(text) {
+  clearTimeout(savedTimer);
+  $("saved").textContent = text;
+  $("saved").hidden = false;
+  savedTimer = setTimeout(() => ($("saved").hidden = true), 3500);
+}
+function openEditor(kind, item) {
+  mode = kind;
+  editing = item;
+  editForm.reset();
+  $("editor-error").textContent = "";
+  const fields = editForm.elements;
+  const password = kind === "password";
+  const service = kind === "service";
+  $("editor-title").textContent = password
+    ? "تغيير كلمة سر " + item.name
+    : service
+      ? item
+        ? "تعديل الخدمة"
+        : "إضافة خدمة"
+      : item
+        ? "تعديل بيانات الحلاق"
+        : "إضافة حلاق";
+  $("name-label").hidden = fields.name.disabled = password;
+  $("name-label").querySelector("span").textContent = service ? "اسم الخدمة" : "اسم الحلاق";
+  $("remove-photo").hidden = !item || item.image === "/icon.svg";
+  for (const [id, visible] of [
+    ["profile-fields", kind === "barber"],
+    ["key-fields", password || (kind === "barber" && !item)],
+    ["service-fields", service],
+  ]) {
+    $(id).disabled = $(id).hidden = !visible;
+  }
+  if (item)
+    for (const key of ["name", "login", "phone", "minutes", "price_egp"]) fields[key].value = item[key] ?? "";
+  editor.showModal();
+}
+function actionButton(label, fn, danger = false) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = label;
+  if (danger) btn.className = "danger";
+  btn.onclick = fn;
+  return btn;
+}
+function serviceActions(service) {
+  const actions = document.createElement("div");
+  actions.className = "admin-actions";
+  const toggle = service.active ? "إخفاء" : "إظهار";
+  actions.append(
+    actionButton("تعديل", () => openEditor("service", service)),
+    actionButton(toggle, () =>
+      request("admin/services", { action: service.active ? "hide" : "show", id: service.id }),
+    ),
+    actionButton(
+      "حذف",
+      () => {
+        if (confirm("حذف خدمة " + service.name + " نهائيًا؟ لو عليها حجوزات سابقة تقدر تخفيها بس."))
+          request("admin/services", { action: "delete", id: service.id });
+      },
+      true,
+    ),
+  );
+  return actions;
+}
+$("add-barber").onclick = () => openEditor("barber");
+$("add-service").onclick = $("new-service").onclick = () => openEditor("service");
+$("cancel-editor").onclick = () => editor.close();
+editor.onclose = () => editForm.reset();
+async function readPhoto(file) {
+  if (!file?.size) return null;
+  if (file.size > 10000000) throw Error("اختار صورة أصغر من 10 ميجابايت");
+  const image = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = 480;
+  canvas.height = 600;
+  const scale = Math.max(480 / image.width, 600 / image.height);
+  canvas
+    .getContext("2d")
+    .drawImage(
+      image,
+      (480 - image.width * scale) / 2,
+      (600 - image.height * scale) / 2,
+      image.width * scale,
+      image.height * scale,
+    );
+  image.close();
+  return canvas.toDataURL("image/jpeg", 0.82);
+}
+editForm.onsubmit = async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(editForm));
+  if (data.password !== data.confirm) {
+    $("editor-error").textContent = "كلمتا السر غير متطابقتين";
+    return;
+  }
+  $("save-editor").disabled = true;
+  $("cancel-editor").disabled = true;
+  try {
+    delete data.confirm;
+    if (mode === "service")
+      await request("admin/services", { ...data, id: editing?.id, action: editing ? "save" : "create" });
+    else if (mode === "password")
+      await request("admin/staff", { user: editing.user, action: "set-password", password: data.password });
+    else {
+      data.photo = await readPhoto(data.photo);
+      await request("admin/profiles", { ...data, user: editing?.user });
+    }
+  } catch (err) {
+    $("editor-error").textContent = err.message.startsWith("اختار")
+      ? err.message
+      : "تعذر فتح الصورة، اختار صورة تانية";
+  } finally {
+    $("save-editor").disabled = $("cancel-editor").disabled = false;
+  }
+};
+
 function signedIn(ok) {
+  if (!ok) editor.close();
   $("login-panel").hidden = ok;
   $("dashboard").hidden = !ok;
   $("logout").hidden = !ok;
@@ -110,6 +231,10 @@ function render(data) {
     }
     const actions = document.createElement("div");
     actions.className = "admin-actions";
+    actions.append(
+      actionButton("تعديل البيانات", () => openEditor("barber", b)),
+      actionButton("تغيير كلمة السر", () => openEditor("password", b)),
+    );
     if (b.user !== "aseel")
       actions.append(
         button(
@@ -121,7 +246,7 @@ function render(data) {
       );
     actions.append(
       button(b.open ? "إيقاف الحجز" : "فتح الحجز", b.open ? "pause" : "open", b.user),
-      button("إعادة كلمة السر", "reset-password", b.user),
+      ...(b.user === "aseel" ? [] : [button("توليد كلمة سر", "reset-password", b.user)]),
       button(onBreak ? "إنهاء الاستراحة" : "استراحة 15 دقيقة", onBreak ? "return" : "break", b.user),
     );
     card.append(head, stats, queueTitle, items, actions);
@@ -141,7 +266,8 @@ function render(data) {
             const item = document.createElement("div");
             item.className = "service-item";
             const name = document.createElement("strong");
-            name.textContent = service.name;
+            name.textContent = service.name + (service.active ? "" : " (مخفية)");
+            item.classList.toggle("inactive", !service.active);
             const form = document.createElement("form");
             form.className = "service-edit";
             form.innerHTML =
@@ -155,12 +281,12 @@ function render(data) {
               form.elements.price_egp.value = draft.price_egp;
               form.dataset.dirty = "true";
             }
-            item.append(name, form);
+            item.append(name, form, serviceActions(service));
             return item;
           })
         : [
             Object.assign(document.createElement("p"), {
-              textContent: "شغّل ترحيل الخدمات في Supabase لعرض الخدمات.",
+              textContent: "مفيش خدمات حاليًا. اضغط إضافة خدمة.",
             }),
           ]),
     );
@@ -191,6 +317,7 @@ async function request(route = "admin/overview", body) {
     if (n !== seq) return;
     if (response.status === 401) {
       signedIn(false);
+      if (route === "login") $("login-error").textContent = data.error;
       return;
     }
     if (!response.ok) {
@@ -199,7 +326,8 @@ async function request(route = "admin/overview", body) {
       else if (response.status === 403) {
         signedIn(false);
         $("login-error").textContent = message;
-      } else $("dashboard-error").textContent = message;
+      } else if (editor.open) $("editor-error").textContent = message;
+      else notice(message);
       return;
     }
     if (route === "login") {
@@ -212,17 +340,29 @@ async function request(route = "admin/overview", body) {
       signedIn(false);
       return;
     }
+    if (body) {
+      if (editor.open) editor.close();
+      notice(
+        body.action === "set-password" && body.user === "aseel"
+          ? "تم تغيير كلمة السر، سجّل دخولك تاني"
+          : "تم الحفظ",
+      );
+    }
     if (route === "admin/staff" && data.temporaryPassword) {
       $("new-password").textContent = data.temporaryPassword;
       $("password-dialog").showModal();
     }
-    if (route === "admin/services") {
+    if (route === "admin/services" && (!body.action || ["save", "delete"].includes(body.action))) {
       for (const form of document.querySelectorAll(".service-edit"))
         if (form.elements.id.value === body.id) delete form.dataset.dirty;
     }
-    render(data.barbers ? data : await getOverview());
+    if (data.barbers) render(data);
+    else {
+      busy = false;
+      return request();
+    }
   } catch {
-    $("dashboard-error").textContent = "تعذر الاتصال، حاول التحديث.";
+    $(editor.open ? "editor-error" : "dashboard-error").textContent = "تعذر الاتصال، حاول التحديث.";
   } finally {
     if (n === seq) {
       busy = false;
@@ -232,11 +372,6 @@ async function request(route = "admin/overview", body) {
       }
     }
   }
-}
-async function getOverview() {
-  const response = await fetch("/api/admin/overview");
-  if (!response.ok) throw Error("overview");
-  return response.json();
 }
 async function staffAction(user, action) {
   const prompt = {
@@ -261,6 +396,10 @@ $("login").addEventListener("submit", (event) => {
 $("logout").addEventListener("click", () => request("me/logout", {}));
 $("refresh").addEventListener("click", () => request());
 $("close-dialog").addEventListener("click", () => $("password-dialog").close());
+$("password-dialog").addEventListener("close", () => {
+  $("new-password").textContent = "";
+  $("copy-password").textContent = "نسخ";
+});
 $("copy-password").addEventListener("click", async () => {
   await navigator.clipboard.writeText($("new-password").textContent);
   $("copy-password").textContent = "اتنسخت";
